@@ -50,3 +50,74 @@ The forest uses photographic [conifers by rubberduck](https://opengameart.org/co
 Office glass uses [Facade 001](https://ambientcg.com/view?id=Facade001) and [Facade 010](https://ambientcg.com/view?id=Facade010) by ambientCG (CC0).
 
 Foundry Row market-frontage and upper-floor artwork was generated for RedlineGT. Awnings, window bays and café furniture were modeled for this block. Playable mesh positions are quantized to 1/4096 metre. Nearby traffic uses the complete textured vehicle model. The distant traffic mesh uses one shared position grid across materials.
+
+## City architecture and beach
+
+Kenney City Kit (Commercial) 2.1 and City Kit (Suburban) are CC0. Selected OBJ meshes and palette colors were converted to indexed geometry for this build. https://kenney.nl/assets/city-kit-commercial and https://kenney.nl/assets/city-kit-suburban
+
+Coast Sand 01 from Poly Haven is CC0. The game uses its 1K diffuse photograph on the coastal terrain. https://polyhaven.com/a/coast_sand_01
+
+## Landmark models
+
+- Capitol Records Building. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/top-cities/capitol-records-building/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Gooderham (Flatiron) Building. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/toronto/flatiron-building/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Griffith Observatory. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/top-cities/griffith-observatory/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Marina City. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/top-cities/marina-city/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Willis Tower. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/top-cities/willis-tower/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Wrigley Building. Â© 2026 Codriver (original commissioned model). Codriver; geographic placement Â© OpenStreetMap contributors. [Model source](https://github.com/codriver-io/codriver-3d-assets/blob/main/src/peregrine/landmarks/top-cities/wrigley-building/geometry.js). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scaled and relocated for RedlineGT.
+- Geographic placement data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+- Chrysler Building approximate model by Innerscene, [model page](https://www.innerscene.com/tools/library/3d-parts/chrysler-building-approximate-model-f21086e4), CC0. Scaled and relocated.
+- GLTFLoader by Three.js authors and meshoptimizer by Arseny Kapoulkine are MIT licensed.
+
+The MIT License
+
+Copyright © 2010-2021 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+MIT License
+
+Copyright (c) 2016-2025 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Street districts and brickwork
+
+Chicago Loop and Times Square streets and building polygons in assets/architecture/street-blocks.js are adapted from © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The local coordinates are projected, clipped, and translated. Buildings without tagged heights use estimates. [Source and attribution](https://www.openstreetmap.org/copyright).
+
+Brick Wall 001 by Dimitrios Savva and Rob Tuytel, [Poly Haven](https://polyhaven.com/a/brick_wall_001), CC0.
+
+The waterfall ledge uses the free [Rock Face 03](https://polyhaven.com/a/rock_face_03) scan from Poly Haven, CC0.

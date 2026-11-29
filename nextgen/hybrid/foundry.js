@@ -3,6 +3,55 @@
  if(!window.THREE)return;
  const T=THREE;
  let palette;
+ let previousNight;
+ const finishes=[];
+ const nightLight={value:0},wetRoad={value:0};
+ const shopColors=[0x57ede2,0xff9066,0x76baff,0xf688b3];
+ const shopWidths=[17,14,19,17];
+ function lightRoad(road,store){
+   road.onBeforeCompile=shader=>{
+     Object.assign(shader.uniforms,{nightLight,wetRoad,shopImage:{value:store.map},
+       tubeColors:{value:shopColors.map(c=>new T.Color(c))}});
+     shader.vertexShader='varying vec3 roadPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+       '#include <begin_vertex>\nroadPosition=(modelMatrix*vec4(transformed,1.)).xyz;');
+     shader.fragmentShader='varying vec3 roadPosition; uniform float nightLight, wetRoad; uniform sampler2D shopImage; uniform vec3 tubeColors[4];\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+       if(nightLight>.01 && abs(cameraPosition.x-roadPosition.x)>.002){
+         vec3 ray=reflect(normalize(roadPosition-cameraPosition),vec3(0.,1.,0.));
+         vec2 grain=texture2D(normalMap,vUv).rg-.5;
+         ray.xz+=grain*.038;
+         float side=sign(ray.x),start=11.4;
+         for(int i=0;i<4;i++){
+           float width=i==0?17.:(i==1?14.:(i==2?19.:17.));
+           float faceX=side*(13.0+mod(float(i),2.)*.45);
+           float travel=(faceX-roadPosition.x)/(side*max(abs(ray.x),.001));
+           vec3 hit=roadPosition+ray*travel;
+           float along=(hit.z-start)/width;
+           if(travel>0. && along>0. && along<1. && hit.y>.35 && hit.y<4.25){
+             int row=i;if(side<0.){row=i+2;if(row>=4)row-=4;}
+             vec2 uv=vec2(.5+side*(along-.5)*.5,(3.-float(row)+clamp((hit.y-.42)/3.35,.01,.99))*.25);
+             vec3 display=mapTexelToLinear(texture2D(shopImage,uv)).rgb;
+             float tube=exp(-abs(hit.y-3.55)*4.8);
+             float film=clamp(.68+grain.x*.92+grain.y*.42,.1,1.);
+             gl_FragColor.rgb+=(display*.46+tubeColors[row]*tube*.84)*film*nightLight*(.28+.72*wetRoad)*exp(-travel*.017);
+           }
+           start+=width+.65;
+         }
+       }
+       #include <tonemapping_fragment>`);
+   };
+ }
+ function lighting(night,wet){
+   if(!palette)return;
+   nightLight.value=night?1:0;wetRoad.value=wet;
+   palette.road.roughness=(night?.63:.96)-wet*.36;
+   palette.road.envMapIntensity=(night?.8:.32)+wet*.35;
+   if(previousNight===night)return;
+   previousNight=night;
+   for(const [material,dayColor,nightGain] of finishes)material.color.copy(dayColor).multiplyScalar(night?nightGain:1);
+   palette.store.emissiveIntensity=night?.46:.08;
+   palette.tubes.forEach(m=>m.emissiveIntensity=night?2.2:.12);
+   palette.signs.forEach(m=>m.emissiveIntensity=night?1.65:.05);
+ }
  function materials(){
    if(palette)return palette;
    function texture(file,color){
@@ -28,6 +77,23 @@
    palette={plaster,glass,store,bays:surface(0xffffff,'market-upper-bays'),road:scanned('street',0xced3d5,.65),stone:surface(0xf2e9d6),
      steel:surface(0x475b63),iron:surface(0x303436),rubber:surface(0x181b1d),paving:scanned('sidewalk',0xe1ddd4,.55),joints:surface(0x918f8b),white:surface(0xfff7df),
      yellow:surface(0xf2b344),awnings:[0x168f89,0xdd684e,0x3565a0,0x64956a].map(c=>surface(c))};
+   palette.tubes=shopColors.map(color=>{const m=surface(color);m.emissive.setHex(color);return m;});
+   palette.bark=surface(0x88745d);palette.leaf=[0x478348,0x77a654].map(c=>surface(c));
+   for(const [set,gain] of [[[...plaster,palette.bays,palette.stone,palette.white,palette.paving],.15],
+     [[palette.road,palette.yellow,palette.joints,...palette.awnings],.23],[[store],.48],[[palette.bark,...palette.leaf],.32]]){
+     for(const mat of set)finishes.push([mat,mat.color.clone(),gain]);
+   }
+   palette.signs=['ARCADE','HOTEL','FLORA','RADIO'].map((name,i)=>{
+     const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#19242c';ctx.fillRect(0,0,128,512);
+     ctx.fillStyle='#'+shopColors[i].toString(16).padStart(6,'0');
+     ctx.fillRect(7,8,3,496);ctx.fillRect(118,8,3,496);ctx.textAlign='center';ctx.textBaseline='middle';
+     ctx.font='bold 76px sans-serif';const step=448/name.length;
+     for(let j=0;j<name.length;j++)ctx.fillText(name[j],64,32+(j+.5)*step);
+     const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+     return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,roughness:.66});
+   });
+   lightRoad(palette.road,store);
    return palette;
  }
  function block(scene,solids,cx,cz){
@@ -47,6 +113,26 @@
      quad(mat,[l,y,n],[l,y,f],[l,t,f],[l,t,n],uv(d));
      quad(mat,[l,t,f],[r,t,f],[r,t,n],[l,t,n],tile?[0,0,w/tile,d/tile]:undefined);
    }
+   function palm(x,z,height,phase){
+     const crown=[x+.58*Math.cos(phase),.35+height,z+.58*Math.sin(phase)];
+     const ring=(t,a)=>[x+(crown[0]-x)*t*t+(.19-.07*t)*Math.cos(a),.35+t*height,z+(crown[2]-z)*t*t+(.19-.07*t)*Math.sin(a)];
+     for(let k=0;k<4;k++)for(let j=0;j<8;j++){
+       const a=j*Math.PI/4,b=a+Math.PI/4;
+       quad(m.bark,ring(k/4,a),ring((k+1)/4,a),ring((k+1)/4,b),ring(k/4,b));
+     }
+     for(let f=0;f<13;f++){
+       const a=phase+f*2.4,dx=Math.cos(a),dz=Math.sin(a),len=2.8+.64*Math.cos(f*1.7);
+       const rib=t=>[crown[0]+dx*len*t,crown[1]+Math.sin(t*Math.PI)*1.12-t*t*(.5+.6*Math.sin(f)),crown[2]+dz*len*t];
+       for(let j=0;j<9;j++){
+         const t=j/9,p=rib(t),q=rib((j+1)/9),w=.045+.55*Math.sin((t+.05)*Math.PI);
+         for(const k of [-1,1]){
+           const tip=[q[0]-k*dz*w+.23*dx,q[1]-.35*w,q[2]+k*dx*w+.23*dz];
+           quad(m.leaf[(f+j%2)%2],p,q,tip,[tip[0]-.10*dx,tip[1],tip[2]-.10*dz]);
+         }
+       }
+     }
+   }
+   for(let n=0;n<3;n++)palm(side*11.15,17+n*26+(side>0?0:5),7.3+.65*Math.sin(n+side),n*2.7+side);
    box(m.paving,cx,0,cz,72,.35,72,3);
    for(let z=11;z<82;z+=2.4)box(m.joints,side*12,.351,z,4,.004,.023);
    for(let z=11;z<82;z+=3)box(m.stone,side*10,.08,z,.2,.28,2.96);
@@ -62,7 +148,7 @@
    }
    let z=11.4;
    for(let i=0;i<4;i++){
-     const w=[17,14,19,17][i],d=22+i%2*4,h=[14,21,11,17][(i+(side>0?0:1))%4];
+     const w=shopWidths[i],d=22+i%2*4,h=[14,21,11,17][(i+(side>0?0:1))%4];
      const front=side*(13.3+i%2*.45),x=front+side*d/2,mid=z+w/2;
      const row=(i+(side>0?0:2))%4,wall=m.plaster[row],fabric=m.awnings[row];
      box(wall,x,.35,mid,d,h,w);
@@ -100,6 +186,14 @@
      box(m.steel,x,h+.65,mid+1.3,2.9,.92,1.6);
      // Fabric awnings and fluted valances add colour and real overhangs above the displays.
      const edge=front-side*.91;
+     box(m.tubes[row],edge-side*.042,3.50,mid,.055,.065,w-.7);
+     const signX=front-side*1.28,signZ=z+1.6;
+     box(m.steel,front-side*.35,7.12,signZ,.76,.12,.16);
+     box(m.steel,signX,4.35,signZ,1.20,3.30,.24);
+     for(const dir of [-1,1]){
+       const plane=signZ+dir*.124,left=signX-dir*.54,right=signX+dir*.54;
+       quad(m.signs[row],[left,4.41,plane],[right,4.41,plane],[right,7.58,plane],[left,7.58,plane]);
+     }
      for(let stripe=0;stripe<18;stripe++){
        const a=z+.3+stripe*(w-.6)/18,b=a+(w-.6)/18;
        const cloth=stripe%4===0?m.white:fabric;
@@ -133,5 +227,5 @@
      const mesh=new T.Mesh(geom,mat);mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh);
    }
  }
- window.FoundryRow={block};
+ window.FoundryRow={block,lighting};
 })();

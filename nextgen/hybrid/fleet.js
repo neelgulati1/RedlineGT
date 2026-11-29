@@ -1,9 +1,23 @@
 /* The fleet register and source licenses are in ASSET_LICENSES.md. */
 window.RedlineFleet = (() => {
   const cache = new Map();
-  const materials = new Map();
+  const materials = new Map(),detailGeometry=[],lightMaterials=new WeakMap();
+  let lowMode=false;
+  function lightMaterial(full){
+    if(lightMaterials.has(full))return lightMaterials.get(full);
+    const light=new THREE.MeshLambertMaterial({color:full.color,map:full.map,vertexColors:full.vertexColors,
+      side:full.side,opacity:full.opacity,transparent:full.transparent,alphaTest:full.alphaTest,
+      depthWrite:full.depthWrite,emissive:full.emissive||0});
+    lightMaterials.set(full,light);return light;
+  }
+  function quality(low,scene){
+    if(low===lowMode)return;lowMode=low;
+    for(const [g,full,lean] of detailGeometry)g.setIndex(low?lean:full);
+    scene.traverse(mesh=>{const m=mesh.userData.fleetFinish;if(m)mesh.material=low?lightMaterial(m):m;});
+  }
+
   function unpack(value, Type) {
-    const bytes = Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
+    const bytes = RedlineHybrid.decodeBytes(value);
     return new Type(bytes.buffer);
   }
   function geometry(batch) {
@@ -15,6 +29,10 @@ window.RedlineFleet = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     if (batch.uv) g.setAttribute('uv', new THREE.BufferAttribute(unpack(batch.uv, Float32Array), 2));
     g.setIndex(new THREE.BufferAttribute(unpack(batch.i, Uint16Array), 1));
+    if(batch.lowIndex){
+      const low=new THREE.BufferAttribute(unpack(batch.lowIndex,Uint16Array),1);
+      detailGeometry.push([g,g.index,low]);if(lowMode)g.setIndex(low);
+    }
     return { kind: batch.kind, geometry: g };
   }
   function material(role, paint, asset, slug) {
@@ -68,7 +86,9 @@ window.RedlineFleet = (() => {
         if (node.rotation) body.quaternion.fromArray(node.rotation);
         if (node.scale) body.scale.fromArray(node.scale);
         for (const batch of asset.meshes[node.mesh] || []) {
-          const mesh = new THREE.Mesh(batch.geometry, material(batch.kind, paint, asset, slug));
+          const finish=material(batch.kind,paint,asset,slug);
+          const mesh=new THREE.Mesh(batch.geometry,lowMode?lightMaterial(finish):finish);
+          mesh.userData.fleetFinish=finish;
           mesh.castShadow = batch.kind !== 'glass'; mesh.receiveShadow = true;
           body.add(mesh);
         }
@@ -79,9 +99,16 @@ window.RedlineFleet = (() => {
       for (const root of asset.roots) model.add(part(root));
       const bounds = new THREE.Box3().setFromObject(model);
       const scale = def.len / (bounds.max.z - bounds.min.z);
+      parent.userData.bodyHeight=(bounds.max.y-bounds.min.y)*scale;
       model.scale.setScalar(scale);
       model.position.set(-(bounds.max.x + bounds.min.x) / 2, -bounds.min.y, -(bounds.max.z + bounds.min.z) / 2).multiplyScalar(scale);
-      parent.add(model);
+      // Measure in vehicle space before attaching the moving world parent.
+      model.updateMatrixWorld(true);
+      const axles=wheels.map(w=>({front:w.front,z:w.pivot.matrixWorld.elements[14]}));
+      const center=front=>{const group=axles.filter(a=>a.front===front);return group.reduce((s,a)=>s+a.z,0)/group.length;};
+      const front=center(true),rear=-center(false);
+      if(front>0&&rear>0)parent.userData.axles={front,rear};
+      parent.add(model);parent.userData.fleetBody=model;
       parent.userData.fleetModel = slug;
       window.dispatchEvent(new CustomEvent('fleetloaded', { detail: slug }));
     } catch (error) {
@@ -90,5 +117,5 @@ window.RedlineFleet = (() => {
       if (status) status.textContent = 'Could not load this vehicle. Re-select it to retry.';
     }
   }
-  return { attach };
+  return { attach,quality,refresh(parent){parent.traverse(mesh=>{const m=mesh.userData.fleetFinish;if(m)mesh.material=lowMode?lightMaterial(m):m;});} };
 })();

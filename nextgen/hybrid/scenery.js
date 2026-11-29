@@ -83,11 +83,12 @@ window.WorldArt=(()=>{
     const mesh=[geo,treeMaterial];treeMeshes.set(key,mesh);return mesh;
   }
 
-  function terrain(mat){
+  function terrain(mat,coast){
     mat.onBeforeCompile=shader=>{
-      for(const [k,file] of [['meadow','meadow.jpg'],['loam','earth.jpg'],['needles','forest-floor.jpg']])shader.uniforms[k]={value:texture(file)};
-      shader.vertexShader='attribute vec2 habitat; varying vec2 landMix; varying vec2 landXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlandMix=habitat;landXZ=position.xz;');
-      shader.fragmentShader='uniform sampler2D meadow,loam,needles; varying vec2 landMix; varying vec2 landXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      for(const [k,file] of [['meadow','meadow.jpg'],['loam','earth.jpg'],['needles','forest-floor.jpg'],['beach','coast-sand.jpg']])shader.uniforms[k]={value:texture(file)};
+      shader.uniforms.coastX={value:coast};
+      shader.vertexShader='attribute vec4 climate; varying vec4 climateMix; attribute vec2 habitat; varying vec2 landMix; varying vec2 landXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclimateMix=climate;landMix=habitat;landXZ=position.xz;');
+      shader.fragmentShader='uniform sampler2D meadow,loam,needles,beach; uniform float coastX; varying vec4 climateMix; varying vec2 landMix; varying vec2 landXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
         vec3 grass=texture2D(meadow,landXZ*.11).rgb;
         vec3 leaf=texture2D(needles,landXZ*.29).rgb;
         vec3 soil=texture2D(loam,landXZ*.19).rgb;
@@ -97,7 +98,24 @@ window.WorldArt=(()=>{
         vec3 cover=mix(mix(grass,leaf,landMix.x),farm,landMix.y);
         float luma=dot(diffuseColor.rgb,vec3(.30,.52,.18));
         diffuseColor.rgb=mix(vec3(luma)*vec3(1.04,.96,.86),diffuseColor.rgb,.38);
-        diffuseColor.rgb*=mix(vec3(.26),cover*.86,.91);`);
+        diffuseColor.rgb*=mix(vec3(.26),cover*.86,.91);
+        float strata=.5+.5*sin(landXZ.y*.029+landXZ.x*.012+soil.r*3.);
+        float grain=dot(soil,vec3(.33));
+        vec3 stone=mix(vec3(.43,.20,.095),vec3(.76,.46,.25),strata)*(.80+grain*.35);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone,climateMix.x);
+        vec3 snow=mix(vec3(.37,.41,.43),vec3(.85,.91,.96),smoothstep(.13,.55,grain+.14*strata));
+        diffuseColor.rgb=mix(diffuseColor.rgb,snow,climateMix.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.18,.19)*(.7+grain),climateMix.z);
+        float ripple=.5+.5*sin(landXZ.x*.59+landXZ.y*.18+soil.r*3.);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.52,.29)*(.77+.16*ripple+.18*grain),climateMix.w);
+        float shore=smoothstep(coastX-125.,coastX-108.,landXZ.x);
+        if(shore>0.){
+          vec3 fine=texture2D(beach,landXZ*.26).rgb;
+          vec3 broad=texture2D(beach,vec2(-landXZ.y,landXZ.x)*.063).rgb;
+          vec3 sand=mix(fine,broad,.20)*vec3(1.16,1.10,.99);
+          sand*=mix(1.,.64,smoothstep(coastX-9.,coastX+2.,landXZ.x));
+          diffuseColor.rgb=mix(diffuseColor.rgb,sand*diffuse,shore);
+        }`);
     };
   }
   function sky(scene){
@@ -107,9 +125,12 @@ window.WorldArt=(()=>{
   }
   function buildings(PK,PF){
     const glazing=surface(0x53626a,null,.22),trim=surface(0xd0c8b3),door=surface(0x4e4437,'boards.jpg'),metal=surface(0x777c78);
-    for(const name of ['house1','house2','house3','farmhouse','barn','cabinForest','cabinSnow','lodge','apt','shop','tower','church','hutMud','adobeTall','domeHouse']){
+    const imported={house1:'building-type-d',house2:'building-type-h',house3:'building-type-q',farmhouse:'building-type-j',apt:'building-h',shop:'building-b',tower:'building-skyscraper-c'};
+    for(const name of ['house1','house2','house3','farmhouse','barn','cabinForest','cabinSnow','lodge','apt','shop','tower','church','hutMud','adobeTall','domeHouse','shack','sawmill']){
       const k=PF.kinds[PK[name]],wall=k.parts[0], [w,h,d]=wall.scl;
-      const rural=['barn','farmhouse','cabinForest','cabinSnow','lodge'].includes(name);
+
+      if(imported[name]){CityArchitecture.prefab(k,imported[name]);continue;}
+      const rural=['barn','farmhouse','cabinForest','cabinSnow','lodge','shack','sawmill'].includes(name);
       wall.mat=surface(name==='barn'?0xbb6856:rural?0xb5afa5:0xabb3ac,rural?'boards.jpg':'siding.jpg');
       if(k.parts[1]?.geo.attributes.position.count===24||k.parts[1]?.geo.attributes.position.count===18){
         const roof=k.parts[1];if(!roof.geo.attributes.uv){
@@ -142,6 +163,15 @@ window.WorldArt=(()=>{
           box(metal,0,.10,d/2+.65,3.22,.20,1.43);
         }
       }
+      if(rural || name==='church'){
+        const end=d*.5+.15;
+        for(const sx of [-1,1]){
+          box(trim,sx*w*.33,h*.60,end,.82,1.34,.12);
+          box(glazing,sx*w*.33,h*.60,end+.08,.65,1.12,.055);
+        }
+        const stack=new THREE.CylinderGeometry(.28,.35,2.8,8);
+        stack.translate(-w*.22,h+1.25,d*.23);if(!groups.has(metal))groups.set(metal,[]);groups.get(metal).push(stack);
+      }
       const dw=name==='barn'?3:1.05;box(trim,0,1.12,d/2+.06,dw+.20,2.24,.14);box(door,0,1.03,d/2+.16,dw,2.06,.09);
       box(metal,0,2.34,d/2+.23,dw+.45,.13,.49);box(trim,0,.1,d/2+.28,dw+.38,.2,.53);
       for(const [mat,parts] of groups)k.parts.push({geo:combine(parts),mat,nearDetail:true,off:[0,0,0],scl:[1,1,1],mesh:null,cap:0});
@@ -152,32 +182,10 @@ window.WorldArt=(()=>{
     for(let i=1;i<10;i++){const g=new THREE.TorusGeometry(r,.045,4,28);g.rotateX(Math.PI/2);g.translate(0,i,0);rings.push(g);}
     silo.parts.push({geo:combine(rings),mat:metalBand,off:[0,0,0],scl:[1,1,1],mesh:null,cap:0});
   }
-  function downtown(scene){
-    const batches=new Map(),mats=[surface(0x736f69),surface(0x4e575b),surface(0xb9b5a7),surface(0x30424c,null,.26)];
-    function box(i,x,y,z,w,h,d){
-      const key=[i,Math.floor(x/190),Math.floor(z/190)].join('/');
-      if(!batches.has(key))batches.set(key,{i,parts:[]});
-      const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);batches.get(key).parts.push(g);
-    }
-    return {detail(x,z,w,d,h,sx,sz){
-      const front=z+sz*d*.5,edge=x+sx*w*.5;box(0,x,3.8,front+sz*.19,w,.23,.44);
-      box(0,edge+sx*.19,3.8,z,.44,.23,d);
-      for(let q=-1;q<=1;q++){box(1,x+q*w*.30,1.69,front+sz*.04,w*.23,2.65,.12);box(3,x+q*w*.30,1.71,front+sz*.125,w*.21,2.37,.07);}
-      for(let q=-1;q<=1;q++)box(2,x+q*w*.30,1.68,front+sz*.17,.10,2.55,.12);
-      for(let y=8;y<h-1;y+=8){box(0,x,y,front+sz*.17,w,.21,.37);box(0,edge+sx*.17,y,z,.37,.21,d);}
-      for(const q of [-.47,.47]){box(2,x+q*w,h/2,front+sz*.10,.32,h,.24);box(2,edge+sx*.10,h/2,z+q*d,.24,h,.32);}
-      if(h>24){box(1,x,h+.54,z,w*.47,1.1,d*.22);box(0,x,h+1.19,z,w*.48,.20,d*.23);}
-    },finish(){for(const {i,parts} of batches.values()){const m=new THREE.Mesh(combine(parts),mats[i]);m.geometry.computeBoundingSphere();streetDetails.push(m);m.receiveShadow=true;scene.add(m);}batches.clear();}};
-  }
   function groundUV(geo,scale){
     const p=geo.attributes.position,uv=new Float32Array(p.count*2);
     for(let i=0;i<p.count;i++){uv[2*i]=p.getX(i)*scale;uv[2*i+1]=p.getZ(i)*scale;}
     geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   }
-  const streetDetails=[];
-  function updateDetails(x,z,radius){
-    for(const mesh of streetDetails){const b=mesh.geometry.boundingSphere;
-      mesh.visible=(x-b.center.x)**2+(z-b.center.z)**2<(radius+b.radius)**2;}
-  }
-  return {tree,terrain,sky,buildings,downtown,surface,texture,groundUV,updateDetails};
+  return {tree,terrain,sky,buildings,surface,texture,groundUV};
 })();

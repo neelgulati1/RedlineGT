@@ -11,7 +11,7 @@ window.createRoadFleet = function (scene, definitions, capacity) {
       RedlineFleet.attach(car.def,group,wheels,paint);
     }
     if(!visual.group.userData.fleetModel)return false;
-    if(!active.has(visual)){root.add(visual.group);active.add(visual);}
+    if(!active.has(visual)){RedlineFleet.refresh(visual.group);root.add(visual.group);active.add(visual);}
     visual.used=true;
     visual.group.matrixAutoUpdate=false;visual.group.matrix.copy(matrix);visual.group.matrixWorldNeedsUpdate=true;
     visual.rotation+=(car.vfwd||0)*dt/.36;
@@ -21,7 +21,7 @@ window.createRoadFleet = function (scene, definitions, capacity) {
   const painted = new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.32,metalness:.38});
   const details = new THREE.MeshStandardMaterial({side:THREE.DoubleSide,vertexColors:true,roughness:.48,metalness:.18});
   function array(encoded, Type) {
-    return new Type(Uint8Array.from(atob(encoded), c=>c.charCodeAt(0)).buffer);
+    return new Type(RedlineHybrid.decodeBytes(encoded).buffer);
   }
   async function load() {
     const source = window.RedlineTrafficAssets ? await window.unpackFleet(window.RedlineTrafficAssets) : await fetch('./assets/traffic/models.json').then(r=>{
@@ -44,7 +44,14 @@ window.createRoadFleet = function (scene, definitions, capacity) {
     });
   }
   load().catch(e=>console.warn('Using distant traffic shapes',e));
-  return {root,closeVehicle,begin(){for(const v of active)v.used=false;for(const parts of batches)for(const m of parts)m.count=0;},
+  function policeProxy(def,paint){
+    const i=definitions.findIndex(d=>d.model===def.model);
+    if(i<0||!batches[i])return null;
+    const group=new THREE.Group();group.scale.setScalar(def.len/definitions[i].len);
+    batches[i].forEach((m,k)=>group.add(new THREE.Mesh(m.geometry,k?details:paint)));
+    return group;
+  }
+  return {root,policeProxy,closeVehicle,begin(){for(const v of active)v.used=false;for(const parts of batches)for(const m of parts)m.count=0;},
     add(index,matrix,color){
       const parts=batches[index];
       if(!parts || parts[0].count>=capacity)return false;
@@ -52,6 +59,8 @@ window.createRoadFleet = function (scene, definitions, capacity) {
       for(const m of parts)m.setMatrixAt(m.count++,matrix);
       return true;
     },
-    end(){for(const v of active)if(!v.used){root.remove(v.group);active.delete(v);}for(const parts of batches)for(const m of parts){if(!m.count)continue;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}
+    end(){for(const v of active)if(!v.used){root.remove(v.group);active.delete(v);}for(const parts of batches)for(const m of parts){m.visible=m.count>0;if(!m.count)continue;
+      m.instanceMatrix.updateRange.count=m.count*16;m.instanceMatrix.needsUpdate=true;
+      if(m.instanceColor){m.instanceColor.updateRange.count=m.count*3;m.instanceColor.needsUpdate=true;}}}
   };
 };

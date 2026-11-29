@@ -1,6 +1,12 @@
 (function(){
 'use strict';
 const H=window.RedlineHybrid={};
+H.decodeBytes=function(encoded){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(encoded);
+ const data=atob(encoded),bytes=new Uint8Array(data.length);
+ for(let i=0;i<bytes.length;i++)bytes[i]=data.charCodeAt(i);
+ return bytes;
+};
 H.lowHardware=()=> (navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4||matchMedia('(pointer:coarse)').matches;
 H.lateralLimit=function lateralLimit(grip,weather,flat,ice,hand,upgrade,acceleration){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -17,6 +23,14 @@ H.environment=(T,renderer,scene,mode)=>{
  const g=c.createLinearGradient(0,0,0,h);for(const [p,col] of (night?[[0,'#111c35'],[.43,'#40536f'],[.5,'#78818c'],[.53,'#30343c'],[1,'#17191d']]:[[0,'#648ebd'],[.32,'#b1cce1'],[.48,'#e9e1d3'],[.52,'#77736b'],[1,'#343738']]))g.addColorStop(p,col);c.fillStyle=g;c.fillRect(0,0,w,h);
  if(!night){const sun=c.createRadialGradient(740,155,3,740,155,88);sun.addColorStop(0,'rgba(255,249,221,1)');sun.addColorStop(.15,'rgba(255,245,216,.95)');sun.addColorStop(1,'rgba(255,245,216,0)');c.fillStyle=sun;c.fillRect(650,65,180,180);}
  for(let i=0;i<86;i++){const x=i*12,b=6+r()*50,ww=8+r()*9;c.fillStyle=night?'#202b3d':'#7f8990';c.fillRect(x,260-b,ww,b);if(night){c.fillStyle=r()<.6?'#e7bd80':'#94b6d5';for(let y=264-b;y<254;y+=7)if(r()<.65)c.fillRect(x+2,y,3,2);}}
+ // Broad bands in the night environment give moving bodywork readable shop-light highlights.
+ if(night){
+   for(const [x,width,col] of [[76,90,'#5bcac5'],[217,42,'#e99b70'],[495,68,'#829bc9'],[792,85,'#d480ac']]){
+     const stripe=c.createLinearGradient(x,0,x+width,0);
+     stripe.addColorStop(0,'transparent');stripe.addColorStop(.35,col);stripe.addColorStop(.66,col);stripe.addColorStop(1,'transparent');
+     c.fillStyle=stripe;c.fillRect(x,233,width,19);c.globalAlpha=.34;c.fillRect(x,255,width,14);c.globalAlpha=1;
+   }
+ }
  const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;tex.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(renderer),rt=pm.fromEquirectangular(tex);scene.environment=envCache[mode]=rt.texture;pm.dispose();tex.dispose();
  if(!night){
    const fallback=rt.texture;
