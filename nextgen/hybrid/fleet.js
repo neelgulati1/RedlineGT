@@ -1,7 +1,7 @@
 /* The fleet register and source licenses are in ASSET_LICENSES.md. */
 window.RedlineFleet = (() => {
   const cache = new Map();
-  const materials = new Map(),detailGeometry=[],lightMaterials=new WeakMap();
+  const materials = new Map(),lightMaterials=new WeakMap();
   let lowMode=false;
   function lightMaterial(full){
     if(lightMaterials.has(full))return lightMaterials.get(full);
@@ -12,7 +12,6 @@ window.RedlineFleet = (() => {
   }
   function quality(low,scene){
     if(low===lowMode)return;lowMode=low;
-    for(const [g,full,lean] of detailGeometry)g.setIndex(low?lean:full);
     scene.traverse(mesh=>{const m=mesh.userData.fleetFinish;if(m)mesh.material=low?lightMaterial(m):m;});
   }
 
@@ -29,10 +28,6 @@ window.RedlineFleet = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     if (batch.uv) g.setAttribute('uv', new THREE.BufferAttribute(unpack(batch.uv, Float32Array), 2));
     g.setIndex(new THREE.BufferAttribute(unpack(batch.i, Uint16Array), 1));
-    if(batch.lowIndex){
-      const low=new THREE.BufferAttribute(unpack(batch.lowIndex,Uint16Array),1);
-      detailGeometry.push([g,g.index,low]);if(lowMode)g.setIndex(low);
-    }
     return { kind: batch.kind, geometry: g };
   }
   function material(role, paint, asset, slug) {
@@ -62,7 +57,7 @@ window.RedlineFleet = (() => {
     let asset = window.RedlineFleetAssets && window.RedlineFleetAssets[slug];
     if (typeof asset === "string") asset = await window.unpackFleet(asset);
     if (!asset) {
-      const res = await fetch('./assets/fleet/' + slug + '.json');
+      const res = await fetch('./assets/fleet/' + slug + '.json?v=full-mesh');
       if (!res.ok) throw Error('Vehicle download failed: ' + res.status);
       asset = await res.json();
     }
