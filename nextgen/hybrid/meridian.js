@@ -22,7 +22,8 @@ window.Meridian = (() => {
     road([[-460,0],[-680,0],[-920,-160],[-1180,-110],[-1440,-80]],false,14),
     road([[0,-460],[0,-640],[-205,-820],[-215,-1380]],false,15),
     road([[-980,1530],[-950,1150],[-1120,940],[-1030,470],[-1190,250],[-1440,-80]],false,11),
-    road([[-1440,-80],[-1170,-540],[-1250,-820],[-1080,-1100],[-800,-1270],[-490,-1680]],false,12)];
+    road([[-1440,-80],[-1170,-540],[-1250,-820],[-1080,-1100],[-800,-1270],[-490,-1680]],false,12),
+    road([[-1320,-1480],[-1570,-1610],[-1760,-1810],[-1910,-1990],[-2110,-1980],[-2210,-2110]],false,12)];
   const cells=new Map(),key=(x,z)=>Math.floor(x/64)+','+Math.floor(z/64);
   for(const route of routes)for(const p of route.points){
     const k=key(p.x,p.z);
@@ -153,6 +154,6 @@ window.Meridian = (() => {
       for(let j=0;j<3;j++){const arm=new T.Group();arm.rotation.z=j*Math.PI*2/3;hub.add(arm);piece(arm,pole,ivory,0,8,0,1.3,16,.8);}
     }
   }
-  return {roadside,gates,near,traffic,map,build,surveyGrades,roadbed};
+  return {routes,roadside,gates,near,traffic,map,build,surveyGrades,roadbed};
 })();
 
