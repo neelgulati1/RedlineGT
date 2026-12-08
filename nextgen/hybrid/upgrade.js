@@ -11,7 +11,7 @@ H.lowHardware=()=> (navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrenc
 H.lateralLimit=function lateralLimit(grip,weather,flat,ice,hand,upgrade,acceleration){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const mu=clamp(.86+grip*.043,.9,1.34)*clamp(weather,.35,1.2)*(flat?.65:1)*(ice?.4:1)*(hand?.60:1)*clamp(upgrade,.7,1.25);
- const total=9.81*mu,drive=Math.min(Math.abs(acceleration||0),total*.82);
+ const total=9.81*mu*(hand?1:2.30),drive=Math.min(Math.abs(acceleration||0),total*.82);
  return Math.sqrt(Math.max(total*total-drive*drive,total*total*.32));
 };
 H.scrub=function scrub(vf,dl){return Math.sign(vf)*Math.max(0,Math.abs(vf)-Math.abs(dl)*.12);};

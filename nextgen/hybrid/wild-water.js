@@ -1,9 +1,9 @@
 window.WildWater=(()=>{
-  const T=THREE,fx=-1010,fz=1648;
+  const T=THREE,fx=Meridian.compact(-1010),fz=Meridian.compact(1648);
   const clamp=n=>Math.max(0,Math.min(1,n));
   const smooth=n=>{const t=clamp(n);return t*t*(3-2*t);};
-  const river=z=>90+33*Math.sin((z-1520)/70)+12*Math.sin((z-1540)/32);
-  const bed=z=>13-(z-1500)*.006;
+  const river=z=>90+33*Math.sin((z-1050)/70)+12*Math.sin((z-1070)/32);
+  const bed=z=>13-(z-1030)*.006;
   function terrain(x,z,h){
     const dx=x-fx,dz=z-fz;
     if(Math.abs(dx)<115&&Math.abs(dz)<130){
@@ -12,22 +12,22 @@ window.WildWater=(()=>{
       const banks=13*smooth((Math.abs(dx)-23)/43);
       h+=(52+lip+banks-h)*blend;
     }
-    if(z>1430&&z<2000){
-      const offset=Math.abs(x-river(z)),weight=smooth((175-offset)/66)*smooth((z-1430)/68)*smooth((2000-z)/62);
+    if(z>960&&z<1530){
+      const offset=Math.abs(x-river(z)),weight=smooth((175-offset)/66)*smooth((z-960)/68)*smooth((1530-z)/62);
       const slope=43*smooth((offset-11)/102);
       h+=(bed(z)-1.1+slope-h)*weight;
     }
     return h;
   }
-  function wet(x,z){return ((x-fx)/26)**2+((z-(fz-9))/19)**2<1||(z>1502&&z<1935&&Math.abs(x-river(z))<8);}
-  function reserve(x,z){return Math.abs(x-fx)<28&&z>fz-63&&z<fz+34||z>1492&&z<1945&&Math.abs(x-river(z))<16;}
+  function wet(x,z){return ((x-fx)/26)**2+((z-(fz-9))/19)**2<1||(z>1032&&z<1465&&Math.abs(x-river(z))<8);}
+  function reserve(x,z){return Math.abs(x-fx)<28&&z>fz-63&&z<fz+34||z>1022&&z<1475&&Math.abs(x-river(z))<16;}
   let clock,foam;
   function build(scene,ripple){
     const water=new T.MeshStandardMaterial({color:0x166666,bumpMap:ripple,bumpScale:.5,roughness:.28,metalness:.22,side:T.DoubleSide});
     const pool=new T.Mesh(new T.CircleGeometry(1,60),water);pool.geometry.rotateX(-Math.PI/2);pool.scale.set(27,1,20);pool.position.set(fx,52.9,fz-9);scene.add(pool);
     const headwater=new T.Mesh(new T.CircleGeometry(1,48),water);headwater.geometry.rotateX(-Math.PI/2);headwater.scale.set(21,1,32);headwater.position.set(fx,84.25,fz+42);scene.add(headwater);
     const pos=[],ix=[];
-    for(let i=0;i<=90;i++){const z=1500+i*4.8,w=9+Math.sin(i*.17)*1.3;pos.push(river(z)-w,bed(z),z,river(z)+w,bed(z),z);if(i){const j=i*2;ix.push(j-2,j,j-1,j-1,j,j+1);}}
+    for(let i=0;i<=90;i++){const z=1030+i*4.8,w=9+Math.sin(i*.17)*1.3;pos.push(river(z)-w,bed(z),z,river(z)+w,bed(z),z);if(i){const j=i*2;ix.push(j-2,j,j-1,j-1,j,j+1);}}
     const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(pos,3));rg.setIndex(ix);rg.computeVertexNormals();scene.add(new T.Mesh(rg,water));
     const sheet=new T.PlaneGeometry(35,32,40,18),v=sheet.attributes.position,uv=sheet.attributes.uv;
     for(let i=0;i<v.count;i++){
@@ -63,6 +63,6 @@ window.WildWater=(()=>{
     rocks.castShadow=rocks.receiveShadow=true;scene.add(rocks);
   }
   function tick(t){if(clock){clock.value=t;foam.material.opacity=.52+.08*Math.sin(t*2.5);}}
-  function map(ctx){ctx.save();ctx.fillStyle='#57a8b4';ctx.strokeStyle='#57a8b4';ctx.lineWidth=16;ctx.beginPath();for(let z=1500;z<=1932;z+=8){if(z===1500)ctx.moveTo(river(z),z);else ctx.lineTo(river(z),z);}ctx.stroke();ctx.beginPath();ctx.ellipse(fx,fz-9,27,20,0,0,Math.PI*2);ctx.fill();ctx.restore();}
-  return {terrain,map,wet,reserve,build,tick,overlook:{x:fx,z:fz-52,th:0},valley:{x:river(1710)+38,z:1710,th:-2.55}};
+  function map(ctx){ctx.save();ctx.fillStyle='#57a8b4';ctx.strokeStyle='#57a8b4';ctx.lineWidth=16;ctx.beginPath();for(let z=1030;z<=1462;z+=8){if(z===1030)ctx.moveTo(river(z),z);else ctx.lineTo(river(z),z);}ctx.stroke();ctx.beginPath();ctx.ellipse(fx,fz-9,27,20,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+  return {terrain,map,wet,reserve,build,tick,overlook:{x:fx,z:fz-52,th:0},valley:{x:river(1240)+38,z:1240,th:-2.55}};
 })();

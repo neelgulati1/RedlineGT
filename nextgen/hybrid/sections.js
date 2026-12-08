@@ -12,7 +12,7 @@ window.CitySections=(()=>{
   function build(scene,solids){
     function photo(file){const t=new T.TextureLoader().load(window.foundryPhotos?.[file]||'./assets/foundry/'+file+'.jpg');t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
     const mat=(color,map)=>new T.MeshLambertMaterial({color,map:map||null,side:T.DoubleSide});
-    const materials=[mat(0xddc4ab,WorldArt.texture('masonry-brick.jpg')),mat(0xffffff,photo('upper-bays')),mat(0x9faeb9,WorldArt.texture('glass-day.jpg')),mat(0x62696a,photo('paving')),mat(0xe7e3d4,photo('sidewalk-color')),mat(0x9d9fa4,photo('street-color')),mat(0xffffff,photo('market-frontages'))];
+    const materials=[mat(0xddc4ab,WorldArt.texture('masonry-brick.jpg')),mat(0xffffff,photo('upper-bays')),mat(0x9faeb9,WorldArt.texture('glass-day.jpg')),mat(0x62696a,photo('paving')),mat(0xe7e3d4,WorldArt.texture('city-pavement.jpg')),mat(0x9d9fa4,WorldArt.texture('county-asphalt.jpg')),mat(0xffffff,photo('market-frontages'))];
     const c=document.createElement('canvas');c.width=512;c.height=512;
     const ctx=c.getContext('2d');
     ['MIDNIGHT','LIVE IN NYC','REDLINE','ON BROADWAY'].forEach((word,i)=>{
@@ -35,8 +35,8 @@ window.CitySections=(()=>{
         const v=[[p[0],y,p[1]],[q[0],y,q[1]],[q[0],h,q[1]],[p[0],h,p[1]]],uv=[[0,v0],[repeat,v0],[repeat,v1],[0,v1]];
         for(const f of [[0,1,2],[0,2,3]])triangle(j,f.map(i=>v[i]),f.map(i=>uv[i]));
       }
-      floor([[[-115,-133],[115,-133],[115,133],[-115,133]]],.06,4,6);
-      for(const ring of a.surface)floor(ring,.13,5,7);
+      floor([[[-115,-133],[115,-133],[115,133],[-115,133]]],.06,4,1.8);
+      for(const ring of a.surface)floor(ring,.13,5,4);
       for(const road of a.roads){
         if(road.ped||road.width<8)continue;
         let carried=0;

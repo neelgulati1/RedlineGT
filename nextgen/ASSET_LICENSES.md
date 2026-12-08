@@ -121,3 +121,9 @@ Chicago Loop and Times Square streets and building polygons in assets/architectu
 Brick Wall 001 by Dimitrios Savva and Rob Tuytel, [Poly Haven](https://polyhaven.com/a/brick_wall_001), CC0.
 
 The waterfall ledge uses the free [Rock Face 03](https://polyhaven.com/a/rock_face_03) scan from Poly Haven, CC0.
+
+## County roads and city sidewalks
+
+[Asphalt 04](https://polyhaven.com/a/asphalt_04) by Sergej Majboroda and Jenelle van Heerden supplies the road color and OpenGL normal maps. [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) by Charlotte Baglioni supplies the sidewalk color map. Both photographic materials are CC0.
+
+The current daylight horizon uses a resized and tone-mapped [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy) panorama by Greg Zaal. The meadow and park surface uses [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni. Both are Poly Haven CC0 assets.

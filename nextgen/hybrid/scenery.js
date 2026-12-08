@@ -85,20 +85,25 @@ window.WorldArt=(()=>{
 
   function terrain(mat,coast){
     mat.onBeforeCompile=shader=>{
-      for(const [k,file] of [['meadow','meadow.jpg'],['loam','earth.jpg'],['needles','forest-floor.jpg'],['beach','coast-sand.jpg']])shader.uniforms[k]={value:texture(file)};
+      for(const [k,file] of [['blades','leafy-grass.jpg'],['meadow','meadow.jpg'],['loam','earth.jpg'],['needles','forest-floor.jpg'],['beach','coast-sand.jpg']])shader.uniforms[k]={value:texture(file)};
       shader.uniforms.coastX={value:coast};
-      shader.vertexShader='attribute vec4 climate; varying vec4 climateMix; attribute vec2 habitat; varying vec2 landMix; varying vec2 landXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclimateMix=climate;landMix=habitat;landXZ=position.xz;');
-      shader.fragmentShader='uniform sampler2D meadow,loam,needles,beach; uniform float coastX; varying vec4 climateMix; varying vec2 landMix; varying vec2 landXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        vec3 grass=texture2D(meadow,landXZ*.11).rgb;
+      shader.vertexShader='attribute vec4 climate; varying vec4 climateMix; attribute vec2 habitat; varying vec2 landMix; varying vec2 landXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclimateMix=climate;landMix=vec2(habitat.x,habitat.y*smoothstep(.90,.985,abs(normal.y)));landXZ=position.xz;');
+      shader.fragmentShader='uniform sampler2D blades,meadow,loam,needles,beach; uniform float coastX; varying vec4 climateMix; varying vec2 landMix; varying vec2 landXZ;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        vec3 meadowTone=texture2D(meadow,landXZ/15.).rgb;
+        vec3 bladeTone=texture2D(blades,landXZ*.5).rgb;
+        float openGrass=clamp(1.-landMix.x-landMix.y,0.,1.);
+        vec3 grass=bladeTone*mix(vec3(.90,1.04,.88),vec3(1.18,1.23,1.05),meadowTone.g);
+
         vec3 leaf=texture2D(needles,landXZ*.29).rgb;
         vec3 soil=texture2D(loam,landXZ*.19).rgb;
         float field=mod(floor(landXZ.x/70.)+floor(landXZ.y/90.),2.);
         float row=smoothstep(.30,.73,abs(sin(landXZ.x*3.4+landXZ.y*.18)));
-        vec3 farm=mix(soil*vec3(.91,.79,.61),grass*vec3(.91,.94,.7),mix(row, .20+.55*row,field));
+        vec3 farm=mix(soil*vec3(.91,.79,.61),grass*vec3(.91,.94,.7),mix(.53+.18*row,.60+.16*row,field));
         vec3 cover=mix(mix(grass,leaf,landMix.x),farm,landMix.y);
         float luma=dot(diffuseColor.rgb,vec3(.30,.52,.18));
         diffuseColor.rgb=mix(vec3(luma)*vec3(1.04,.96,.86),diffuseColor.rgb,.38);
         diffuseColor.rgb*=mix(vec3(.26),cover*.86,.91);
+        diffuseColor.rgb=mix(diffuseColor.rgb,grass*vec3(.78,.85,.74),openGrass*.72);
         float strata=.5+.5*sin(landXZ.y*.029+landXZ.x*.012+soil.r*3.);
         float grain=dot(soil,vec3(.33));
         vec3 stone=mix(vec3(.43,.20,.095),vec3(.76,.46,.25),strata)*(.80+grain*.35);
@@ -119,7 +124,7 @@ window.WorldArt=(()=>{
     };
   }
   function sky(scene){
-    const t=loader.load(window.foundryPhotos?.['harbor-sky']||'./assets/foundry/harbor-sky.jpg');t.encoding=THREE.sRGBEncoding;
+    const t=loader.load(window.RedlineWorldPhotos?.['county-horizon.jpg']||'./assets/world/county-horizon.jpg');t.encoding=THREE.sRGBEncoding;
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1700,44,22),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,depthWrite:false}));
     dome.rotation.y=.85;dome.renderOrder=-20;scene.add(dome);return dome;
   }

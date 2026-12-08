@@ -9,7 +9,7 @@ window.CountyRoads=function(lines){
   }
   function link(a,b,speed,name){
     if(a===b)return;
-    const edge={a,b,speed,name,length:distance(nodes[a],nodes[b])};
+    const edge={a,b,speed,name,order:edges.length,length:distance(nodes[a],nodes[b])};
     edges.push(edge);nodes[a].links.push(edge);nodes[b].links.push(edge);
   }
   function projection(p,a,b){
@@ -45,10 +45,40 @@ window.CountyRoads=function(lines){
     seg.cuts.sort((a,b)=>a.t-b.t);
     for(let i=1;i<seg.cuts.length;i++)link(seg.cuts[i-1].n,seg.cuts[i].n,seg.line.speed,seg.line.name);
   }
+  function indexEdges(list){
+    if(!list.length)return null;
+    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+    for(const edge of list){
+      const a=nodes[edge.a],b=nodes[edge.b];
+      x0=Math.min(x0,a.x,b.x);x1=Math.max(x1,a.x,b.x);
+      z0=Math.min(z0,a.z,b.z);z1=Math.max(z1,a.z,b.z);
+    }
+    const box={x0,x1,z0,z1};
+    if(list.length<=12)return {...box,list};
+    const axis=x1-x0>=z1-z0?'x':'z',middle=list.length>>1;
+    list.sort((a,b)=>nodes[a.a][axis]+nodes[a.b][axis]-nodes[b.a][axis]-nodes[b.b][axis]);
+    return {...box,left:indexEdges(list.slice(0,middle)),right:indexEdges(list.slice(middle))};
+  }
+  const root=indexEdges(edges.slice());
   function snap(p){
     let best,dist=Infinity;
-    for(const e of edges){const q=projection(p,nodes[e.a],nodes[e.b]),d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<dist){best={...q,e};dist=d;}}
-    return best;
+    function bound(box){
+      const dx=Math.max(0,box.x0-p.x,p.x-box.x1),dz=Math.max(0,box.z0-p.z,p.z-box.z1);
+      return dx*dx+dz*dz;
+    }
+    function visit(box){
+      if(box.list){
+        for(const e of box.list){
+          const q=projection(p,nodes[e.a],nodes[e.b]),d=(p.x-q.x)**2+(p.z-q.z)**2;
+          if(d<dist||(d===dist&&e.order<best.e.order)){best={...q,e};dist=d;}
+        }
+      }else{
+        const l=bound(box.left),r=bound(box.right);
+        if(l<=r){if(l<=dist)visit(box.left);if(r<=dist)visit(box.right);}
+        else{if(r<=dist)visit(box.right);if(l<=dist)visit(box.left);}
+      }
+    }
+    visit(root);return best;
   }
   let destination=null,end,cost,next;
   function prepare(p){
@@ -69,6 +99,7 @@ window.CountyRoads=function(lines){
     }
   }
   return function route(from,to){
+    if(!root)return null;
     if(!destination||distance(to,destination)>.1)prepare(to);
     const start=snap(from),e=start.e;
     const time=n=>distance(start,nodes[n])/e.speed+cost[n];
